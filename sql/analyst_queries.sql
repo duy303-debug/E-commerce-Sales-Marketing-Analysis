@@ -168,6 +168,7 @@ landing_sessions as (
     from first_pageview
     where rn = 1
         and pageview_url in (
+			'/home',
             '/lander-1',
             '/lander-2',
             '/lander-3',
