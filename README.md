@@ -146,7 +146,6 @@ Mobile and desktop purchase funnels and revenue by device.
 
 ## Repository Structure
 
-```text
 E-commerce-Sales-Marketing-Analysis/
 │
 ├── dataset/             # raw CSV files (download separately, not tracked)
