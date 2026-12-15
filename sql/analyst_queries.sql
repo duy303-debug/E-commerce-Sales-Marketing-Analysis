@@ -36,10 +36,9 @@ select
 from dim_product as pr
 join fact_order_item oi on oi.product_id =  pr.product_id
 group by product_name
-
---funnel
+--funnel desktop
 with funnel as(
-		select  website_session_id,
+		select  p.website_session_id,
 				max( case
 				when pageview_url in ('/home',
 									  '/lander-1',
@@ -69,9 +68,82 @@ with funnel as(
 				max( case
 				when pageview_url ='/thank-you-for-your-order'
 				then 1 else 0 end ) as purchase
-		from fact_pageview
-		group by website_session_id
-		),
+		 from fact_pageview p
+		 inner join fact_session s
+         on  p.website_session_id = s.website_session_id
+		where s.device_type = 'desktop'
+		group by p.website_session_id
+),
+
+funnel_summary as (
+    select
+        sum(home_page) as home_sessions,
+        sum(products_page) as product_sessions,
+        sum(product_detail) as product_detail_sessions,
+        sum(cart) as cart_sessions,
+        sum(shipping) as shipping_sessions,
+        sum(billing) as billing_sessions,
+        sum(purchase) as purchase_sessions
+    from funnel
+)
+select 'home_page' as funnel_step, home_sessions as sessions
+from funnel_summary
+union all
+select 'products_page', product_sessions
+from funnel_summary
+union all
+select 'product_detail', product_detail_sessions
+from funnel_summary
+union all
+select 'cart', cart_sessions
+from funnel_summary
+union all
+select 'shipping', shipping_sessions
+from funnel_summary
+union all
+select 'billing', billing_sessions
+from funnel_summary
+union all
+select 'purchase', purchase_sessions
+from funnel_summary;
+--funnel mobile
+with funnel as(
+		select  p.website_session_id,
+				max( case
+				when pageview_url in ('/home',
+									  '/lander-1',
+									  '/lander-2',
+									  '/lander-3',
+									  '/lander-4',
+									  '/lander-5')
+				then 1 else 0 end ) as home_page,
+				max( case
+				when pageview_url ='/products'
+				then 1 else 0 end ) as products_page,
+				max( case
+				when pageview_url in ('/the-birthday-sugar-panda',
+									  '/the-original-mr-fuzzy',
+									  '/the-forever-love-bear',
+									  '/the-hudson-river-mini-bear')
+				then 1 else 0 end ) as product_detail,
+				max( case
+				when pageview_url ='/cart'
+				then 1 else 0 end ) as cart,
+				max( case
+				when pageview_url ='/shipping'
+				then 1 else 0 end ) as shipping,
+				max( case
+				when pageview_url in ('/billing','/billing-2')
+				then 1 else 0 end ) as billing,
+				max( case
+				when pageview_url ='/thank-you-for-your-order'
+				then 1 else 0 end ) as purchase
+		 from fact_pageview p
+		 inner join fact_session s
+         on  p.website_session_id = s.website_session_id
+		where s.device_type = 'mobile'
+		group by p.website_session_id
+),
 
 funnel_summary as (
     select
@@ -184,9 +256,9 @@ select
     count(ls.website_session_id) as total_sessions,
     count(o.order_id) as total_orders,
     round(
-        count(o.order_id) * 100.0
+        count(o.order_id) *1.0
         / nullif(count(ls.website_session_id), 0),
-        2
+        3
     ) as conversion_rate
 from landing_sessions ls
 left join dbo.fact_order o
